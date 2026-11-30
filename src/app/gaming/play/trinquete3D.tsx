@@ -24,6 +24,8 @@ export default function Trinquete3D() {
   const staminaRef = useRef(100);
   const pauseCountRef = useRef(0);
 
+  const startRallyRef = useRef<(() => void) | null>(null);
+
   const controls = useRef({
     left: false,
     right: false,
@@ -34,6 +36,7 @@ export default function Trinquete3D() {
     const container = containerRef.current;
     if (!container) return;
 
+    // ESCENA
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#17251e");
     scene.fog = new THREE.Fog("#17251e", 25, 45);
@@ -53,9 +56,13 @@ export default function Trinquete3D() {
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight("#ffffff", "#43513d", 2));
+    // ILUMINACIÓN
+    scene.add(
+      new THREE.HemisphereLight("#ffffff", "#43513d", 2)
+    );
 
     const light = new THREE.DirectionalLight("#fff0d6", 3);
     light.position.set(-5, 10, 7);
@@ -92,6 +99,7 @@ export default function Trinquete3D() {
         new THREE.BoxGeometry(w, h, d),
         wallMaterial
       );
+
       mesh.position.set(x, y, z);
       mesh.receiveShadow = true;
       scene.add(mesh);
@@ -101,15 +109,22 @@ export default function Trinquete3D() {
     wall(5.5, 2.5, -1, 0.3, 5, 22);
     wall(0, 2.5, -12, 11, 5, 0.35);
 
+    // LÍNEAS DE LA CANCHA
     const lineMaterial = new THREE.MeshBasicMaterial({
       color: "#eee6c9",
     });
 
-    function line(x: number, z: number, w: number, d: number) {
+    function line(
+      x: number,
+      z: number,
+      w: number,
+      d: number
+    ) {
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(w, 0.025, d),
         lineMaterial
       );
+
       mesh.position.set(x, 0.025, z);
       scene.add(mesh);
     }
@@ -125,23 +140,32 @@ export default function Trinquete3D() {
 
     const body = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.42, 0.9, 6, 12),
-      new THREE.MeshStandardMaterial({ color: "#b7e36b" })
+      new THREE.MeshStandardMaterial({
+        color: "#b7e36b",
+      })
     );
+
     body.position.y = 1.25;
     body.castShadow = true;
     player.add(body);
 
     const head = new THREE.Mesh(
       new THREE.SphereGeometry(0.27, 24, 24),
-      new THREE.MeshStandardMaterial({ color: "#d6a17d" })
+      new THREE.MeshStandardMaterial({
+        color: "#d6a17d",
+      })
     );
+
     head.position.y = 2.05;
     player.add(head);
 
     const racket = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 0.65, 0.08),
-      new THREE.MeshStandardMaterial({ color: "#d5b17a" })
+      new THREE.MeshStandardMaterial({
+        color: "#d5b17a",
+      })
     );
+
     racket.position.set(0.55, 1.3, -0.15);
     racket.rotation.z = -0.4;
     player.add(racket);
@@ -155,15 +179,21 @@ export default function Trinquete3D() {
 
     const rivalBody = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.38, 0.85, 6, 12),
-      new THREE.MeshStandardMaterial({ color: "#d9e0e5" })
+      new THREE.MeshStandardMaterial({
+        color: "#d9e0e5",
+      })
     );
+
     rivalBody.position.y = 1.2;
     rival.add(rivalBody);
 
     const rivalHead = new THREE.Mesh(
       new THREE.SphereGeometry(0.25, 24, 24),
-      new THREE.MeshStandardMaterial({ color: "#d6a17d" })
+      new THREE.MeshStandardMaterial({
+        color: "#d6a17d",
+      })
     );
+
     rivalHead.position.y = 1.95;
     rival.add(rivalHead);
 
@@ -180,6 +210,7 @@ export default function Trinquete3D() {
         emissiveIntensity: 0.25,
       })
     );
+
     ball.position.set(0, 2, 1);
     ball.castShadow = true;
     scene.add(ball);
@@ -198,7 +229,7 @@ export default function Trinquete3D() {
     const playerHitPosition = new THREE.Vector3();
     const rivalHitPosition = new THREE.Vector3();
 
-    // PREPARAR EL SIGUIENTE TANTO
+    // REINICIAR EL TANTO
     function resetRally() {
       ball.position.set(0, 2, 1);
       velocity.set(0, 0, 0);
@@ -211,8 +242,45 @@ export default function Trinquete3D() {
       rival.position.set(0, 0, -8);
 
       player.userData.speed = 0;
+      racket.rotation.x = 0;
+
+      controls.current.left = false;
+      controls.current.right = false;
       controls.current.hit = false;
     }
+
+    // INICIAR EL SIGUIENTE TANTO
+    function launchNextRally() {
+      if (phaseRef.current !== "between") return;
+
+      // El jugador vuelve a su posición de juego.
+      player.position.set(0, 0, 5);
+      player.userData.speed = 0;
+
+      // El rival vuelve a su posición.
+      rival.position.set(0, 0, -8);
+
+      // La pelota vuelve al punto de salida.
+      ball.position.set(0, 2, 1);
+
+      // ESTA VELOCIDAD CORRIGE EL PROBLEMA ANTERIOR.
+      velocity.set(0.8, 2, -6);
+
+      floorBounces = 0;
+      hitCooldown = 0;
+      rivalHitCooldown = 0;
+
+      controls.current.left = false;
+      controls.current.right = false;
+      controls.current.hit = false;
+
+      phaseRef.current = "playing";
+      setPhase("playing");
+      setPointMessage("¡En juego!");
+      setCoachMessage("¡A jugar! Buscá el espacio.");
+    }
+
+    startRallyRef.current = launchNextRally;
 
     // PUNTO TERMINADO
     function awardPoint(winner: "player" | "rival") {
@@ -227,19 +295,23 @@ export default function Trinquete3D() {
       }
 
       resetRally();
+
       phaseRef.current = "between";
       setPhase("between");
-      setCoachMessage("Buen tanto. Prepará el próximo saque.");
+
+      setCoachMessage(
+        "Buen tanto. Recuperá el aire y prepará el próximo saque."
+      );
     }
 
-    // ANIMACIÓN
+    // ANIMACIÓN PRINCIPAL
     function animate() {
       animationFrameId = requestAnimationFrame(animate);
 
       const delta = Math.min(clock.getDelta(), 0.033);
       const currentPhase = phaseRef.current;
 
-      // COMPORTAMIENTO SEGÚN EL ESTADO
+      // PARTIDO EN JUEGO
       if (currentPhase === "playing") {
         let direction = 0;
 
@@ -265,14 +337,14 @@ export default function Trinquete3D() {
 
         player.rotation.y = -player.userData.speed * 0.025;
 
-        // CONSUMO DE ENERGÍA
+        // CONSUMO Y RECUPERACIÓN DE ENERGÍA
         if (direction !== 0) {
           staminaRef.current -= 8 * delta;
         } else {
           staminaRef.current += 7 * delta;
         }
 
-        // PELOTA
+        // MOVIMIENTO DE LA PELOTA
         ball.position.x += velocity.x * delta;
         ball.position.y += velocity.y * delta;
         ball.position.z += velocity.z * delta;
@@ -280,7 +352,10 @@ export default function Trinquete3D() {
         velocity.y -= gravity * delta;
 
         // REBOTE EN EL PISO
-        if (ball.position.y < 0.16 && velocity.y < 0) {
+        if (
+          ball.position.y < 0.16 &&
+          velocity.y < 0
+        ) {
           ball.position.y = 0.16;
           velocity.y = Math.abs(velocity.y) * 0.72;
           floorBounces += 1;
@@ -295,12 +370,16 @@ export default function Trinquete3D() {
         }
 
         // REBOTES LATERALES
-        if (ball.position.x < -5 || ball.position.x > 5) {
+        if (
+          ball.position.x < -5 ||
+          ball.position.x > 5
+        ) {
           ball.position.x = THREE.MathUtils.clamp(
             ball.position.x,
             -5,
             5
           );
+
           velocity.x *= -0.85;
         }
 
@@ -355,7 +434,7 @@ export default function Trinquete3D() {
           );
         }
 
-        // IA RIVAL
+        // INTELIGENCIA ARTIFICIAL DEL RIVAL
         const rivalTarget = THREE.MathUtils.clamp(
           ball.position.x,
           -4,
@@ -402,7 +481,7 @@ export default function Trinquete3D() {
         }
       }
 
-      // PAUSA TÁCTICA: EL JUGADOR SE ACERCA A LA REJA
+      // PAUSA TÁCTICA
       if (currentPhase === "pause") {
         player.position.x = THREE.MathUtils.damp(
           player.position.x,
@@ -413,11 +492,11 @@ export default function Trinquete3D() {
 
         player.userData.speed = 0;
 
-        // RECUPERACIÓN DURANTE EL DESCANSO
+        // RECUPERA ENERGÍA DURANTE EL DESCANSO
         staminaRef.current += 18 * delta;
       }
 
-      // ENTRE TANTOS: RECUPERACIÓN LENTA
+      // ENTRE TANTOS
       if (currentPhase === "between") {
         staminaRef.current += 4 * delta;
       }
@@ -428,15 +507,23 @@ export default function Trinquete3D() {
         100
       );
 
-      // RESPIRACIÓN VISUAL
-      breathingTime += delta * (
-        staminaRef.current < 25 ? 5 :
-        staminaRef.current < 55 ? 3.5 : 2
-      );
+      // RESPIRACIÓN DEL JUGADOR
+      breathingTime +=
+        delta *
+        (
+          staminaRef.current < 25
+            ? 5
+            : staminaRef.current < 55
+            ? 3.5
+            : 2
+        );
 
       const breathingIntensity =
-        staminaRef.current < 25 ? 0.045 :
-        staminaRef.current < 55 ? 0.025 : 0.012;
+        staminaRef.current < 25
+          ? 0.045
+          : staminaRef.current < 55
+          ? 0.025
+          : 0.012;
 
       const breathing =
         Math.sin(breathingTime) * breathingIntensity;
@@ -444,7 +531,7 @@ export default function Trinquete3D() {
       body.scale.x = 1 + breathing;
       body.scale.z = 1 + breathing;
 
-      // ACTUALIZAR INDICADORES
+      // ACTUALIZAR INDICADOR DE ENERGÍA
       staminaUpdateTimer += delta;
 
       if (staminaUpdateTimer >= 0.12) {
@@ -452,12 +539,16 @@ export default function Trinquete3D() {
         staminaUpdateTimer = 0;
       }
 
-      // CÁMARA
-      camera.position.x += (
-        player.position.x * 0.35 - camera.position.x
-      ) * delta * 4;
+      // CÁMARA DETRÁS DEL JUGADOR
+      camera.position.x +=
+        (
+          player.position.x * 0.35 -
+          camera.position.x
+        ) *
+        delta *
+        4;
 
-      camera.position.setY(4.2);
+      camera.position.y = 4.2;
       camera.position.z = 9;
 
       camera.lookAt(
@@ -473,12 +564,20 @@ export default function Trinquete3D() {
     function keyDown(e: KeyboardEvent) {
       if (phaseRef.current !== "playing") return;
 
-      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+      const key = e.key.toLowerCase();
+
+      if (
+        e.key === "ArrowLeft" ||
+        key === "a"
+      ) {
         controls.current.left = true;
         e.preventDefault();
       }
 
-      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+      if (
+        e.key === "ArrowRight" ||
+        key === "d"
+      ) {
         controls.current.right = true;
         e.preventDefault();
       }
@@ -490,11 +589,19 @@ export default function Trinquete3D() {
     }
 
     function keyUp(e: KeyboardEvent) {
-      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+      const key = e.key.toLowerCase();
+
+      if (
+        e.key === "ArrowLeft" ||
+        key === "a"
+      ) {
         controls.current.left = false;
       }
 
-      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+      if (
+        e.key === "ArrowRight" ||
+        key === "d"
+      ) {
         controls.current.right = false;
       }
 
@@ -506,8 +613,14 @@ export default function Trinquete3D() {
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
 
+    // ADAPTACIÓN A LA PANTALLA
     function resize() {
-      if (!container.clientHeight) return;
+      if (
+        !container.clientWidth ||
+        !container.clientHeight
+      ) {
+        return;
+      }
 
       camera.aspect =
         container.clientWidth / container.clientHeight;
@@ -524,12 +637,15 @@ export default function Trinquete3D() {
 
     animate();
 
+    // LIMPIEZA DE LA ESCENA
     return () => {
       cancelAnimationFrame(animationFrameId);
 
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
       window.removeEventListener("resize", resize);
+
+      startRallyRef.current = null;
 
       controls.current.left = false;
       controls.current.right = false;
@@ -543,7 +659,9 @@ export default function Trinquete3D() {
             ? object.material
             : [object.material];
 
-          materials.forEach((material) => material.dispose());
+          materials.forEach((material) => {
+            material.dispose();
+          });
         }
       });
 
@@ -552,29 +670,21 @@ export default function Trinquete3D() {
     };
   }, []);
 
-  // ACCIONES DE PARTIDO
+  // ACCIONES DEL PARTIDO
+
   function startNextRally() {
     if (phaseRef.current !== "between") return;
 
-    phaseRef.current = "playing";
-    setPhase("playing");
-    setPointMessage("¡En juego!");
-
-    controls.current.left = false;
-    controls.current.right = false;
-    controls.current.hit = false;
-
-    // La pelota vuelve a salir hacia el rival.
-    // La escena se reinicia al terminar cada punto.
-    // El movimiento comienza desde esta posición.
-    setCoachMessage("¡A jugar! Buscá el espacio.");
+    startRallyRef.current?.();
   }
 
   function takeTacticalPause() {
     if (phaseRef.current !== "between") return;
 
     if (pauseCountRef.current >= 3) {
-      setCoachMessage("Ya utilizaste las tres pausas disponibles.");
+      setCoachMessage(
+        "Ya utilizaste las tres pausas disponibles."
+      );
       return;
     }
 
@@ -599,7 +709,9 @@ export default function Trinquete3D() {
     phaseRef.current = "between";
     setPhase("between");
 
-    setCoachMessage("¡Listo! Volvé a concentrarte en el saque.");
+    setCoachMessage(
+      "¡Listo! Volvé a concentrarte en el saque."
+    );
   }
 
   function hold(
@@ -607,9 +719,11 @@ export default function Trinquete3D() {
     value: boolean
   ) {
     if (phaseRef.current !== "playing") return;
+
     controls.current[control] = value;
   }
 
+  // ESTILOS
   const staminaColor =
     staminaUI > 55
       ? "#b7e36b"
@@ -638,34 +752,51 @@ export default function Trinquete3D() {
     userSelect: "none",
   };
 
+  const actionButtonStyle: CSSProperties = {
+    ...buttonStyle,
+    width: "100%",
+    background: "#354b2b",
+    border: "1px solid #78994b",
+    fontSize: 14,
+    marginTop: 10,
+  };
+
   return (
     <div>
       {/* MARCADOR */}
-      <div style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        background: "#202b20",
-        padding: 14,
-        borderRadius: 12,
-        marginBottom: 12,
-        color: "white",
-        gap: 8,
-      }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          background: "#202b20",
+          padding: 14,
+          borderRadius: 12,
+          marginBottom: 12,
+          color: "white",
+          gap: 8,
+        }}
+      >
         <div>
           <div style={{ color: "#b7e36b", fontSize: 12 }}>
             JUGADOR
           </div>
-          <strong style={{ fontSize: 30 }}>{playerScore}</strong>
+          <strong style={{ fontSize: 30 }}>
+            {playerScore}
+          </strong>
         </div>
 
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontWeight: 800 }}>MARCADOR</div>
-          <div style={{
-            color: "#b7e36b",
-            fontSize: 12,
-            marginTop: 4,
-          }}>
+          <div style={{ fontWeight: 800 }}>
+            MARCADOR
+          </div>
+          <div
+            style={{
+              color: "#b7e36b",
+              fontSize: 12,
+              marginTop: 4,
+            }}
+          >
             {pointMessage}
           </div>
         </div>
@@ -674,56 +805,69 @@ export default function Trinquete3D() {
           <div style={{ color: "#d9e0e5", fontSize: 12 }}>
             MÁQUINA
           </div>
-          <strong style={{ fontSize: 30 }}>{rivalScore}</strong>
+          <strong style={{ fontSize: 30 }}>
+            {rivalScore}
+          </strong>
         </div>
       </div>
 
       {/* RESISTENCIA */}
-      <div style={{
-        background: "#202b20",
-        padding: 12,
-        borderRadius: 12,
-        marginBottom: 12,
-        color: "white",
-      }}>
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 8,
-          gap: 8,
-        }}>
+      <div
+        style={{
+          background: "#202b20",
+          padding: 12,
+          borderRadius: 12,
+          marginBottom: 12,
+          color: "white",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            marginBottom: 8,
+            gap: 8,
+          }}
+        >
           <strong style={{ fontSize: 13 }}>
             RESISTENCIA FÍSICA
           </strong>
-          <span style={{
-            color: staminaColor,
-            fontSize: 12,
-            fontWeight: 800,
-          }}>
+
+          <span
+            style={{
+              color: staminaColor,
+              fontSize: 12,
+              fontWeight: 800,
+            }}
+          >
             {staminaMessage} · {staminaUI}%
           </span>
         </div>
 
-        <div style={{
-          height: 12,
-          width: "100%",
-          background: "#111a13",
-          borderRadius: 20,
-          overflow: "hidden",
-        }}>
-          <div style={{
-            height: "100%",
-            width: `${staminaUI}%`,
-            background: staminaColor,
+        <div
+          style={{
+            height: 12,
+            width: "100%",
+            background: "#111a13",
             borderRadius: 20,
-            transition: "width 0.15s linear",
-          }} />
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: `${staminaUI}%`,
+              background: staminaColor,
+              borderRadius: 20,
+              transition: "width 0.15s linear",
+            }}
+          />
         </div>
       </div>
 
-      {/* CANCHA */}
+      {/* CANCHA 3D */}
       <div
-        ref={containerRef}
+       ref={containerRef}
         style={{
           width: "100%",
           height: "min(65vh, 620px)",
@@ -734,49 +878,59 @@ export default function Trinquete3D() {
         }}
       />
 
-      {/* PANEL TÁCTICO */}
-      <div style={{
-        marginTop: 12,
-        padding: 14,
-        borderRadius: 12,
-        background: "#202b20",
-        color: "white",
-      }}>
-        <div style={{
-          color: "#b7e36b",
-          fontSize: 12,
-          fontWeight: 800,
-          marginBottom: 6,
-        }}>
+      {/* ENTRENADOR */}
+      <div
+        style={{
+          marginTop: 12,
+          padding: 14,
+          borderRadius: 12,
+          background: "#202b20",
+          color: "white",
+        }}
+      >
+        <div
+          style={{
+            color: "#b7e36b",
+            fontSize: 12,
+            fontWeight: 800,
+            marginBottom: 6,
+          }}
+        >
           BANCO Y ENTRENADOR
         </div>
 
-        <p style={{
-          fontSize: 14,
-          lineHeight: 1.5,
-          margin: "0 0 8px",
-        }}>
+        <p
+          style={{
+            fontSize: 14,
+            lineHeight: 1.5,
+            margin: "0 0 8px",
+          }}
+        >
           {coachMessage}
         </p>
 
-        <div style={{
-          color: "#aab5a8",
-          fontSize: 11,
-        }}>
+        <div
+          style={{
+            color: "#aab5a8",
+            fontSize: 11,
+          }}
+        >
           PAUSAS TÁCTICAS UTILIZADAS: {pauseCount} / 3
         </div>
       </div>
-
-      {/* CONTROLES */}
+{/* CONTROLES DE JUEGO */}
       {phase === "playing" && (
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 12,
-          marginTop: 14,
-        }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 12,
+            marginTop: 14,
+          }}
+        >
           <div style={{ display: "flex", gap: 8 }}>
             <button
+              type="button"
               style={buttonStyle}
               onPointerDown={() => hold("left", true)}
               onPointerUp={() => hold("left", false)}
@@ -787,6 +941,7 @@ export default function Trinquete3D() {
             </button>
 
             <button
+              type="button"
               style={buttonStyle}
               onPointerDown={() => hold("right", true)}
               onPointerUp={() => hold("right", false)}
@@ -796,8 +951,106 @@ export default function Trinquete3D() {
               ▶
             </button>
           </div>
-
-          <button
+           <button
+            type="button"
             style={{
               ...buttonStyle,
-              background: "#b7e36
+              background: "#526c2d",
+              minWidth: 105,
+            }}
+            onPointerDown={() => hold("hit", true)}
+            onPointerUp={() => hold("hit", false)}
+            onPointerLeave={() => hold("hit", false)}
+            onPointerCancel={() => hold("hit", false)}
+          >
+            GOLPEAR
+          </button>
+        </div>
+      )}
+
+      {/* OPCIONES ENTRE TANTOS */}
+      {phase === "between" && (
+        <div
+          style={{
+            marginTop: 14,
+            padding: 14,
+            borderRadius: 12,
+            background: "#202b20",
+            color: "white",
+          }}
+        >
+          <div
+            style={{
+              color: "#b7e36b",
+              fontWeight: 800,
+              fontSize: 14,
+            }}
+          >
+            FIN DEL TANTO
+          </div>
+
+          <button
+            type="button"
+            style={actionButtonStyle}
+            onClick={startNextRally}
+          >
+            CONTINUAR AL SAQUE
+          </button>
+
+          <button
+            type="button"
+            style={{
+              ...actionButtonStyle,
+              background: "#343d35",
+              borderColor: "#778477",
+            }}
+            onClick={takeTacticalPause}
+          >
+            PEDIR PAUSA TÁCTICA
+          </button>
+        </div>
+      )}
+
+      {/* PAUSA TÁCTICA */}
+      {phase === "pause" && (
+        <div
+          style={{
+            marginTop: 14,
+            padding: 14,
+            borderRadius: 12,
+            background: "#202b20",
+            color: "white",
+            textAlign: "center",
+          }}
+        >
+          <div
+            style={{
+              color: "#b7e36b",
+              fontWeight: 800,
+              fontSize: 15,
+            }}
+          >
+            TIEMPO TÁCTICO
+          </div>
+
+          <p
+            style={{
+              fontSize: 13,
+              lineHeight: 1.5,
+              color: "#d0d8ce",
+            }}
+          >
+            El jugador se acerca al lateral de la cancha
+            para recuperar energía y recibir indicaciones.
+          </p>
+
+          <button
+            type="button"
+            style={actionButtonStyle}
+            onClick={returnToServe}
+          >
+            VOLVER A LA CANCHA
+          </button>
+        </div>
+      )}
+      

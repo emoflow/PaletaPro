@@ -5,28 +5,32 @@ const modules = [
     name: "Jugadores",
     description: "Perfiles e identidad deportiva",
     icon: "🏓",
-    status: "Próximamente",
+    status: "Ingresar →",
+    href: "/players",
   },
   {
     number: "02",
     name: "Clubes",
     description: "Instituciones y comunidad",
     icon: "🏟️",
-    status: "Próximamente",
+    status: "Ingresar →",
+    href: "/clubs",
   },
   {
     number: "03",
     name: "Torneos",
     description: "Competencias y calendarios",
     icon: "🏆",
-    status: "Próximamente",
+    status: "Ingresar →",
+    href: "/tournaments",
   },
   {
     number: "04",
     name: "Rankings",
     description: "Clasificaciones deportivas",
     icon: "📊",
-    status: "Próximamente",
+    status: "Ingresar →",
+    href: "/rankings",
   },
   {
     number: "05",
@@ -34,13 +38,15 @@ const modules = [
     description: "Partidos y transmisiones",
     icon: "📺",
     status: "En desarrollo",
+    href: null,
   },
   {
     number: "06",
     name: "Gaming",
     description: "La paleta en el mundo virtual",
     icon: "🎮",
-    status: "Visión futura",
+    status: "Ingresar →",
+    href: "/gaming",
   },
 ];
 
@@ -48,10 +54,12 @@ export default function Home() {
   return (
     <main className="page">
       <nav className="navbar">
-        <a className="brand" href="#">
+        <a className="brand" href="/">
           PALETA<span>PRO</span>
         </a>
-        <span className="nav-label">ARGENTINA · DEPORTE DIGITAL</span>
+        <span className="nav-label">
+          ARGENTINA · DEPORTE DIGITAL
+        </span>
       </nav>
 
       <section className="hero">
@@ -77,9 +85,18 @@ export default function Home() {
         </a>
 
         <div className="hero-stats">
-          <div><strong>01</strong><small>DEPORTE</small></div>
-          <div><strong>06</strong><small>ETAPAS</small></div>
-          <div><strong>∞</strong><small>POSIBILIDADES</small></div>
+          <div>
+            <strong>01</strong>
+            <small>DEPORTE</small>
+          </div>
+          <div>
+            <strong>06</strong>
+            <small>ETAPAS</small>
+          </div>
+          <div>
+            <strong>∞</strong>
+            <small>POSIBILIDADES</small>
+          </div>
         </div>
       </section>
 
@@ -87,29 +104,62 @@ export default function Home() {
         <div className="section-heading">
           <span>EL ECOSISTEMA</span>
           <h2>Todo el deporte conectado.</h2>
-          <p>Seis áreas para transformar la experiencia de la pelota paleta.</p>
+          <p>
+            Seis áreas para transformar la experiencia
+            de la pelota paleta.
+          </p>
         </div>
 
         <div className="module-grid">
-          {modules.map((item) => (
-            <article className="module-card" key={item.number}>
-              <div className="card-top">
-                <span>{item.number}</span>
-                <span className="module-icon">{item.icon}</span>
-              </div>
-              <h3>{item.name}</h3>
-              <p>{item.description}</p>
-              <small>{item.status}</small>
-            </article>
-          ))}
+          {modules.map((item) => {
+            const content = (
+              <>
+                <div className="card-top">
+                  <span>{item.number}</span>
+                  <span className="module-icon">{item.icon}</span>
+                </div>
+
+                <h3>{item.name}</h3>
+                <p>{item.description}</p>
+                <small>{item.status}</small>
+              </>
+            );
+
+            return item.href ? (
+              <a
+                className="module-card"
+                href={item.href}
+                key={item.number}
+                style={{
+                  display: "block",
+                  textDecoration: "none",
+                  color: "inherit",
+                  cursor: "pointer",
+                }}
+              >
+                {content}
+              </a>
+            ) : (
+              <article
+                className="module-card"
+                key={item.number}
+              >
+                {content}
+              </article>
+            );
+          })}
         </div>
       </section>
 
       <footer>
-        <strong>PALETA<span>PRO</span></strong>
-        <p>Tradición que se juega. Innovación que se vive.</p>
+        <strong>
+          PALETA<span>PRO</span>
+        </strong>
+        <p>
+          Tradición que se juega. Innovación que se vive.
+        </p>
         <small>Un proyecto nacido en Argentina.</small>
       </footer>
     </main>
   );
-              }
+}

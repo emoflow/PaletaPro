@@ -111,7 +111,10 @@ export default function GamingPage() {
 
         <div className="module-grid">
           {experiences.map((item) => (
-            <article className="module-card" key={item.number}>
+            <article
+              className="module-card"
+              key={item.number}
+            >
               <div className="card-top">
                 <span>{item.number}</span>
                 <span className="module-icon">{item.icon}</span>
@@ -121,7 +124,21 @@ export default function GamingPage() {
 
               <p>{item.description}</p>
 
-              <small>{item.status}</small>
+              {item.number === "01" ? (
+                <Link
+                  href="/gaming/play"
+                  className="main-button"
+                  style={{
+                    display: "inline-block",
+                    marginTop: "15px",
+                    textDecoration: "none",
+                  }}
+                >
+                  JUGAR DESAFÍO TRINQUETE →
+                </Link>
+              ) : (
+                <small>{item.status}</small>
+              )}
             </article>
           ))}
         </div>
@@ -158,4 +175,4 @@ export default function GamingPage() {
       </section>
     </main>
   );
-              }
+}

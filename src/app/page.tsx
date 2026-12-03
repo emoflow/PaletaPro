@@ -6,7 +6,7 @@ const modules = [
     description: "Perfiles e identidad deportiva",
     icon: "🏓",
     status: "Ingresar →",
-    href: "/players",
+    href: "/player",
   },
   {
     number: "02",

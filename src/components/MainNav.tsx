@@ -12,6 +12,7 @@ const navigation = [
   { label: "Torneos", icon: "🏆", path: "/tournaments" },
   { label: "Rankings", icon: "📊", path: "/rankings" },
   { label: "Gaming", icon: "🎮", path: "/gaming" },
+  { label: "Apuestas", icon: "🎯", path: "/apuestas" },
 ];
 
 export default function MainNav() {
@@ -34,13 +35,9 @@ export default function MainNav() {
               title={item.label}
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
-              className={`bottom-nav-item ${
-                active ? "active" : ""
-              }`}
+              className={`bottom-nav-item ${active ? "active" : ""}`}
             >
-              <span className="bottom-nav-icon">
-                {item.icon}
-              </span>
+              <span className="bottom-nav-icon">{item.icon}</span>
               <span className="bottom-nav-indicator" />
             </Link>
           );

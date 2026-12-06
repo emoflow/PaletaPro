@@ -1,7 +1,7 @@
 
 "use client";
 
-import Trinquete3D from "./Trinquete3D";
+import Trinquete3D from "./trinquete3D";
 
 export default function PlayPage() {
   return (

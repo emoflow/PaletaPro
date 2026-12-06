@@ -1053,4 +1053,6 @@ export default function Trinquete3D() {
           </button>
         </div>
       )}
-      
+          </div>
+  );
+}

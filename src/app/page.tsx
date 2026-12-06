@@ -37,8 +37,8 @@ const modules = [
     name: "Streaming",
     description: "Partidos y transmisiones",
     icon: "📺",
-    status: "En desarrollo",
-    href: null,
+    status: "Ingresar →",
+    href: "/streaming",
   },
   {
     number: "06",
@@ -125,7 +125,7 @@ export default function Home() {
               </>
             );
 
-            return item.href ? (
+            return (
               <a
                 className="module-card"
                 href={item.href}
@@ -139,13 +139,6 @@ export default function Home() {
               >
                 {content}
               </a>
-            ) : (
-              <article
-                className="module-card"
-                key={item.number}
-              >
-                {content}
-              </article>
             );
           })}
         </div>

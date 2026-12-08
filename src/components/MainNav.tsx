@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const navigation = [
   { label: "Inicio", icon: "🏠", path: "/" },
   { label: "Panel", icon: "📋", path: "/dashboard" },
-  { label: "Jugadores", icon: "🏓", path: "/players" },
+  { label: "Jugadores", icon: "🏓", path: "/player" },
   { label: "Clubes", icon: "🏟️", path: "/clubs" },
   { label: "Torneos", icon: "🏆", path: "/tournaments" },
   { label: "Rankings", icon: "📊", path: "/rankings" },
